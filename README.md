@@ -1,0 +1,1 @@
+# palisade-LX2-favorite-menu
