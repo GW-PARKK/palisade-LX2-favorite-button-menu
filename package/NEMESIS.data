@@ -1,0 +1,18 @@
+[nemesis]
+version=1.1
+id=com.ccnc.favmenu
+name=즐겨찾기 메뉴
+type=application
+package-version=1.0.0
+short-desc="핸들 ★ 버튼으로 여는 앱 즐겨찾기 메뉴"
+detailed-desc="핸들 별(★) 버튼을 누르면 안드로이드 오토·맵·미디어·라디오·전화·음성메모·공조·환경설정을 고르는 메뉴가 뜹니다. HMG-API가 있으면 순정 메뉴와 ★ 버튼 바로가기를 같이 설치합니다."
+os="any"
+models="any"
+postinstall=scripts/postinstall.sh
+preuninstall=scripts/preuninstall.sh
+
+[app.0]
+kind=apk
+path=app/favmenu.apk
+package=com.ccnc.favmenu
+component=com.ccnc.favmenu/com.ccnc.favmenu.SettingsActivity
