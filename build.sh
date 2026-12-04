@@ -39,15 +39,15 @@ echo "== NEMESIS 패키지 조립"
 cp "$HERE/package/NEMESIS.data" "$B/pkg/"
 cp -r "$HERE/package/scripts" "$B/pkg/"
 chmod 755 "$B/pkg/scripts/"*.sh
-(cd "$B/pkg" && zip -q -r -X ../usb/packages/com.ccnc.favmenu.zip NEMESIS.data scripts app)
+(cd "$B/pkg" && zip -q -r -X ../usb/packages/pkw.favmenu.zip NEMESIS.data scripts app)
 cat > "$B/usb/NEMESIS.data" <<EOF
 [nemesis]
 version=1.0
 type=install
-path=packages/com.ccnc.favmenu.zip
+path=packages/pkw.favmenu.zip
 EOF
 rm -f "$OUT/favmenu-usb.zip"
 (cd "$B/usb" && zip -q -r -X "$OUT/favmenu-usb.zip" NEMESIS.data packages)
-cp "$B/usb/packages/com.ccnc.favmenu.zip" "$OUT/com.ccnc.favmenu.zip"
+cp "$B/usb/packages/pkw.favmenu.zip" "$OUT/pkw.favmenu.zip"
 ls -l "$OUT/favmenu-usb.zip"
 echo "빌드 완료: out/favmenu-usb.zip (USB 루트에 압축 해제)"

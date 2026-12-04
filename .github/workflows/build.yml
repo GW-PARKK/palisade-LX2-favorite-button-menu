@@ -39,5 +39,5 @@ jobs:
           v=$(sed -n 's/^package-version=//p' package/NEMESIS.data)
           tag="v${v}-${{ github.run_number }}"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" \
-            --notes "자동 빌드. favmenu-usb.zip 을 FAT32 USB 루트에 압축 해제 → NEMESIS 설치." \
+            --notes "자동 빌드. favmenu-usb.zip 을 FAT32 USB 루트에 압축 해제 → NEMESIS 설치. 1.1.2 이하가 깔려 있으면 먼저 삭제하세요(패키지 ID가 pkw.favmenu로 바뀜)." \
             out/favmenu-usb.zip || echo "release skipped"
