@@ -1,7 +1,7 @@
 #!/bin/sh
 # 즐겨찾기 메뉴 NEMESIS 패키지 빌드.
 # GitHub Actions: ANDROID_BUILD_TOOLS(aapt,d8,zipalign,apksigner) + TOOLS/android-19.jar,
-#   SIGN_KEY(RSA PEM)·SIGN_CERT(cert PEM) 가 주어짐 (워크플로가 자동 생성).
+#   SIGN_KEY(RSA PEM)·SIGN_CERT(cert PEM): 앱 서명. NEMESIS는 업데이트할 때 앱을 지우고 다시 깔므로 매번 다른 키여도 된다.
 # 결과: out/favmenu-usb.zip  (압축 풀어 FAT32 USB 루트에 복사 → NEMESIS 설치)
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -38,9 +38,8 @@ rm -f "$B/app/key.pk8"
 echo "== NEMESIS 패키지 조립"
 cp "$HERE/package/NEMESIS.data" "$B/pkg/"
 cp -r "$HERE/package/scripts" "$B/pkg/"
-cp -r "$HERE/hmgapi-shortcut/nemesis/mod" "$B/pkg/"        # 서명된 HMG-API ★ 바로가기 모드
 chmod 755 "$B/pkg/scripts/"*.sh
-(cd "$B/pkg" && zip -q -r -X ../usb/packages/com.ccnc.favmenu.zip NEMESIS.data scripts app mod)
+(cd "$B/pkg" && zip -q -r -X ../usb/packages/com.ccnc.favmenu.zip NEMESIS.data scripts app)
 cat > "$B/usb/NEMESIS.data" <<EOF
 [nemesis]
 version=1.0

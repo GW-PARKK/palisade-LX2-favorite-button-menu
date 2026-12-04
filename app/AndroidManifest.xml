@@ -1,17 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ccnc.favmenu" android:versionCode="1" android:versionName="1.0">
+    package="com.ccnc.favmenu" android:versionCode="2" android:versionName="1.1">
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19"/>
-    <application android:label="즐겨찾기 메뉴" android:allowBackup="false">
-        <!-- HMG-API star_key 가 이 액티비티를 엶. 팝업 피커. -->
+    <!-- 화면 아래에 잠깐 뜨는 메뉴 띠 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <!-- 지금 화면에 떠 있는 메뉴를 알아내서 그 다음 메뉴로 넘어가기 위함 -->
+    <uses-permission android:name="android.permission.GET_TASKS"/>
+    <!-- 켜 둔 메뉴를 차의 설정 저장소에 두기 위함 (업데이트해도 남는다) -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <application android:label="즐겨찾기 메뉴" android:icon="@drawable/icon" android:allowBackup="false">
+        <!-- 안드로이드 8 이상(에뮬레이터)에서 옆으로 긴 화면을 다 쓰게 한다. 차(4.4)는 무시한다. -->
+        <meta-data android:name="android.max_aspect" android:value="4.0"/>
+        <!-- ★ ☆ 길게: 메뉴를 켜고 끄는 창 (StarReceiver가 연다) -->
         <activity android:name=".SettingsActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:launchMode="singleTop"
-            android:theme="@android:style/Theme.Holo.Dialog.NoActionBar">
+            android:taskAffinity="com.ccnc.favmenu.settings"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
             </intent-filter>
         </activity>
+        <!-- 차가 보내는 핸들 ★ · 내비 ☆ 버튼 방송. 순정 수신기(우선순위 0)보다 먼저 받는다. -->
+        <receiver android:name=".StarReceiver" android:exported="true">
+            <intent-filter android:priority="1000">
+                <action android:name="com.mobis.intent.action.SWRC_CUSTOM_SHORTCUT"/>
+                <action android:name="com.mobis.intent.action.CUSTOM_SHORTCUT"/>
+            </intent-filter>
+        </receiver>
+        <service android:name=".ToggleService" android:exported="false"/>
     </application>
 </manifest>
