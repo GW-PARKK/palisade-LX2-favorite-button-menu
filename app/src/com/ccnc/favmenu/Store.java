@@ -32,6 +32,14 @@ final class Store {
         p(c).edit().remove("failed." + s.key).commit();
     }
 
+    /** 이 앱이 자동감속을 꺼 둔 상태(wait 구간 기다림, in 구간 안)거나 부팅 뒤 켜려고 기다리는 중(boot). 할 일이 없으면 null. 앱을 다시 깔아도 남게 차의 저장소에 둔다. */
+    static String slowdown(Context c) {
+        String v = Settings.System.getString(c.getContentResolver(), "favmenu_slowdown_off");
+        return v == null || v.length() == 0 ? null : v;
+    }
+
+    static void setSlowdown(Context c, String v) { Settings.System.putString(c.getContentResolver(), "favmenu_slowdown_off", v == null ? "" : v); }
+
     static String last(Context c) { return p(c).getString("last", null); }
 
     static void setLast(Context c, Star s, String key) { p(c).edit().putString("last", key).remove("failed." + s.key).commit(); }

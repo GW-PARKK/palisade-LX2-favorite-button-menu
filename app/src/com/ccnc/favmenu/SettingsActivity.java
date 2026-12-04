@@ -75,7 +75,8 @@ public final class SettingsActivity extends Activity {
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(s.px(6), 0, 0, 0);
         words.addView(s.text(this, "즐겨찾기 버튼으로 오갈 메뉴", 22, s.text, true));
-        words.addView(hint = s.text(this, "짧게 누를 때마다 켜 둔 메뉴가 번호 순서대로 바뀝니다.", 14, s.sub, false));
+        words.addView(hint = s.text(this, "짧게 누를 때마다 켜 둔 메뉴가 번호 순서대로 바뀝니다.\n맵 버튼 길게: 고속도로 자동감속 끄기 · 켜기"
+                + (CarLog.allowed(this) ? "" : " (NEMESIS에서 다시 설치 필요)"), 14, s.sub, false));
         head.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout bar = new LinearLayout(this);
         bar.setPadding(s.px(4), s.px(4), s.px(4), s.px(4));

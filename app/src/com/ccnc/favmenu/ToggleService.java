@@ -2,13 +2,11 @@ package com.ccnc.favmenu;
 
 import android.app.Service;
 import android.content.Intent;
-import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.IBinder;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -23,7 +21,7 @@ public final class ToggleService extends Service {
     private static final long HIDE_MS = 1500, MESSAGE_MS = 3000;
 
     private final Handler h = new Handler();
-    private View strip;
+    private final Banner banner = new Banner(this);
     private Star star = Star.WHEEL;
     /** 띠가 떠 있는 동안, 방금 연 메뉴. 화면이 아직 바뀌는 중에 또 눌러도 여기서 다음으로 넘어간다. */
     private String opened;
@@ -45,8 +43,8 @@ public final class ToggleService extends Service {
         for (String k : on) if (Launcher.usable(this, Targets.find(k))) usable.add(k);
         if (usable.isEmpty()) {
             opened = null;
-            message(on.isEmpty() ? s.label + "에 켜 둔 메뉴가 없습니다. " + s.mark + "를 길게 눌러 고르세요."
-                    : "켜 둔 메뉴를 지금 쓸 수 없습니다. " + s.mark + "를 길게 눌러 다른 메뉴를 켜세요.");
+            message(on.isEmpty() ? s.label + "에 켜 둔 메뉴가 없습니다\n" + s.mark + "를 길게 눌러 고르세요"
+                    : "켜 둔 메뉴를 지금 쓸 수 없습니다\n" + s.mark + "를 길게 눌러 다른 메뉴를 켜세요");
             return;
         }
         String cur = opened != null ? opened : Store.failed(this, s);
@@ -54,14 +52,14 @@ public final class ToggleService extends Service {
         Targets.T t = Targets.find(Cycle.next(on, usable, cur));
         if (Launcher.open(this, t)) {
             opened = t.key;
-            show(strip(usable, t.key));
+            banner.show(strip(usable, t.key));
             h.postDelayed(hide, HIDE_MS);
             Store.setLast(this, s, t.key);
             SettingsActivity.close();
         } else {
             opened = null;
             Store.setFailed(this, s, t.key);
-            message(t.label + (t.kind == Targets.Kind.PHONE ? "를 열 수 없습니다. 휴대폰 연결을 확인하세요." : ": 열 수 없습니다."));
+            message(t.label + (t.kind == Targets.Kind.PHONE ? "를 열 수 없습니다\n휴대폰 연결을 확인하세요" : ": 열 수 없습니다"));
         }
     }
 
@@ -94,34 +92,11 @@ public final class ToggleService extends Service {
     }
 
     private void message(String text) {
-        Skin s = Skin.load(this);
-        TextView t = s.text(this, text, 18, s.text, false);
-        t.setPadding(s.px(28), s.px(20), s.px(28), s.px(20));
-        t.setBackgroundDrawable(s.box(s.panel, 26, s.border));
-        show(t);
+        banner.show(text);
         h.postDelayed(hide, MESSAGE_MS);
     }
 
-    private void show(View v) {
-        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_SYSTEM_ALERT,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-        p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        p.y = Math.round(28 * getResources().getDisplayMetrics().density);
-        p.setTitle("FavMenu");
-        wm.addView(v, p);
-        remove();
-        strip = v;
-    }
+    private void finish() { opened = null; banner.remove(); stopSelf(); }
 
-    private void remove() {
-        if (strip == null) return;
-        try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(strip); } catch (Throwable ignored) { }
-        strip = null;
-    }
-
-    private void finish() { opened = null; remove(); stopSelf(); }
-
-    @Override public void onDestroy() { h.removeCallbacksAndMessages(null); remove(); super.onDestroy(); }
+    @Override public void onDestroy() { h.removeCallbacksAndMessages(null); banner.remove(); super.onDestroy(); }
 }
