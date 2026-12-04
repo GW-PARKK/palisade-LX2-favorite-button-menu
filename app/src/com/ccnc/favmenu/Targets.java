@@ -7,8 +7,6 @@ final class Targets {
     enum Kind {
         /** 액티비티를 바로 연다. */
         APP,
-        /** 순정 내비게이션 지도. */
-        MAP,
         /** 안드로이드 오토 / 애플 카플레이. 차의 모드 전환으로 열고, 휴대폰이 연결됐을 때만 쓸 수 있다. */
         PHONE,
         /** 홈 화면. */
@@ -45,7 +43,7 @@ final class Targets {
                 "com.google.android.projection.sink.ui.MainActivity", MODE_ANDROID_AUTO, null, Icon.ANDROID_AUTO),
         new T("carplay", "애플 카플레이", Kind.PHONE, "com.daudio.app.dipo",
                 "com.daudio.app.dipo.ui.DipoActivity", MODE_CARPLAY, null, Icon.CARPLAY),
-        new T("map", "지도", Kind.MAP, "com.mnsoft.navi", "com.mnsoft.navi.NaviApp", 0, null, Icon.MAP),
+        new T("map", "지도", Kind.APP, "com.mnsoft.navi", "com.mnsoft.navi.NaviApp", 0, null, Icon.MAP),
         ccnc("navi", "내비게이션", Icon.NAVI),
         ccnc("media", "미디어", Icon.MEDIA),
         ccnc("radio", "라디오", Icon.RADIO),

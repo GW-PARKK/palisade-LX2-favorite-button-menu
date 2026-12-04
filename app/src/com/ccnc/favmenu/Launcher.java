@@ -6,8 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 
 import java.lang.reflect.InvocationTargetException;
@@ -19,8 +17,6 @@ final class Launcher {
     private Launcher() {}
 
     static final String TAG = "FavMenu";
-    /** 지도 앱이 앞으로 나온 뒤 지도 화면으로 보내는 신호까지의 시간 (ccNC 내비게이션과 같다). */
-    private static final long MAP_SHORTCUT_MS = 800;
 
     static boolean installed(Context c, Targets.T t) {
         if (t.kind == Targets.Kind.HOME) return true;
@@ -60,16 +56,15 @@ final class Launcher {
         c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    /**
+     * 지도도 화면만 연다: 순정 내비는 값 없이 열리면 스스로 지도로 간다. NAVI_SHORTCUT을 더 보내면 안 된다.
+     * 그것은 차의 내비(검색/경로) 버튼 신호라서, 지도가 떠 있을 때 받으면 검색/경로 메뉴로 넘어간다.
+     */
     private static void app(Context c, Targets.T t) {
         Intent i = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(t.pkg, t.cls))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         if (t.open != null) i.putExtra("open", t.open).putExtra("tab", 0);
         c.startActivity(i);
-        if (t.kind != Targets.Kind.MAP) return;
-        final Context app = c.getApplicationContext();
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
-            app.sendBroadcast(new Intent("com.hkmc.intent.action.NAVI_SHORTCUT"));
-        } }, MAP_SHORTCUT_MS);
     }
 
     /**

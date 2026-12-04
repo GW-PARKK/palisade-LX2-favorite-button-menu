@@ -16,30 +16,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 즐겨찾기 버튼을 짧게 누를 때마다 그 버튼에 켜 둔 다음 메뉴로 넘어간다. 화면 아래 띠에 지금 고른 메뉴를 보여 주고, 잠깐 더 누르지 않으면 연다.
- * 바로 열지 않는 이유: 두세 칸 건너뛸 때 중간 메뉴(라디오, 안드로이드 오토 등)가 잠깐씩 열려 소리와 화면이 바뀌기 때문.
+ * 즐겨찾기 버튼을 짧게 누르면 그 버튼에 켜 둔 다음 메뉴를 바로 열고, 화면 아래 띠에 어디로 갔는지 잠깐 보여 준다.
+ * 짧게 누른 신호는 버튼에서 손을 뗄 때만 오므로 길게 누르기와 겹치지 않는다.
  */
 public final class ToggleService extends Service {
-    private static final long OPEN_MS = 600, HIDE_MS = 900, MESSAGE_MS = 3000;
+    private static final long HIDE_MS = 1500, MESSAGE_MS = 3000;
 
     private final Handler h = new Handler();
     private View strip;
     private Star star = Star.WHEEL;
-    private String pending;
-
-    private final Runnable open = new Runnable() { @Override public void run() {
-        Targets.T t = Targets.find(pending);
-        pending = null;
-        if (t == null) { finish(); return; }
-        if (Launcher.open(ToggleService.this, t)) {
-            Store.setLast(ToggleService.this, star, t.key);
-            SettingsActivity.close();
-            h.postDelayed(hide, HIDE_MS);
-        } else {
-            Store.setFailed(ToggleService.this, star, t.key);
-            message(t.label + (t.kind == Targets.Kind.PHONE ? "를 열 수 없습니다. 휴대폰 연결을 확인하세요." : ": 열 수 없습니다."));
-        }
-    } };
+    /** 띠가 떠 있는 동안, 방금 연 메뉴. 화면이 아직 바뀌는 중에 또 눌러도 여기서 다음으로 넘어간다. */
+    private String opened;
 
     private final Runnable hide = new Runnable() { @Override public void run() { finish(); } };
 
@@ -51,23 +38,31 @@ public final class ToggleService extends Service {
     }
 
     private void press(Star s) {
-        h.removeCallbacks(open);
         h.removeCallbacks(hide);
-        if (s != star) pending = null;   // 고르던 중에 다른 버튼을 눌렀다: 그 버튼의 목록으로 새로 시작
+        if (s != star) opened = null;   // 다른 버튼을 눌렀다: 그 버튼의 목록으로 새로 시작
         star = s;
         List<String> on = Store.on(this, s), usable = new ArrayList<String>();
         for (String k : on) if (Launcher.usable(this, Targets.find(k))) usable.add(k);
         if (usable.isEmpty()) {
-            pending = null;
+            opened = null;
             message(on.isEmpty() ? s.label + "에 켜 둔 메뉴가 없습니다. " + s.mark + "를 길게 눌러 고르세요."
                     : "켜 둔 메뉴를 지금 쓸 수 없습니다. " + s.mark + "를 길게 눌러 다른 메뉴를 켜세요.");
             return;
         }
-        String cur = pending != null ? pending : Store.failed(this, s);
+        String cur = opened != null ? opened : Store.failed(this, s);
         if (cur == null) cur = Launcher.current(this, on);
-        pending = Cycle.next(on, usable, cur);
-        show(strip(usable, pending));
-        h.postDelayed(open, OPEN_MS);
+        Targets.T t = Targets.find(Cycle.next(on, usable, cur));
+        if (Launcher.open(this, t)) {
+            opened = t.key;
+            show(strip(usable, t.key));
+            h.postDelayed(hide, HIDE_MS);
+            Store.setLast(this, s, t.key);
+            SettingsActivity.close();
+        } else {
+            opened = null;
+            Store.setFailed(this, s, t.key);
+            message(t.label + (t.kind == Targets.Kind.PHONE ? "를 열 수 없습니다. 휴대폰 연결을 확인하세요." : ": 열 수 없습니다."));
+        }
     }
 
     private View strip(List<String> keys, String selected) {
@@ -126,7 +121,7 @@ public final class ToggleService extends Service {
         strip = null;
     }
 
-    private void finish() { remove(); stopSelf(); }
+    private void finish() { opened = null; remove(); stopSelf(); }
 
     @Override public void onDestroy() { h.removeCallbacksAndMessages(null); remove(); super.onDestroy(); }
 }
