@@ -1,43 +1,37 @@
 name: Build
 on:
   push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', LICENSE]   # 문서와 사진만 바뀌면 빌드하지 않음
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  build:
+  favmenu:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BUILD_TOOLS: 34.0.0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - name: Android SDK
+      - name: 안드로이드 SDK 준비
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-19" "build-tools;34.0.0" >/dev/null
-          mkdir -p .tools
-          cp "$ANDROID_HOME/platforms/android-19/android.jar" .tools/android-19.jar
-          echo "ANDROID_BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
-      - name: Generate signing key (self-contained, no secret)
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$BUILD_TOOLS" "platforms;android-19" > /dev/null
+          test -f "$ANDROID_HOME/platforms/android-19/android.jar"
+          mkdir "$RUNNER_TEMP/jar"
+          ln -s "$ANDROID_HOME/platforms/android-19/android.jar" "$RUNNER_TEMP/jar/android-19.jar"
+      - name: 일회용 서명키로 빌드
         run: |
-          umask 077
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem" \
-            -days 10000 -sha256 -subj "/CN=favmenu"
-          echo "SIGN_KEY=$RUNNER_TEMP/key.pem" >> "$GITHUB_ENV"
-          echo "SIGN_CERT=$RUNNER_TEMP/cert.pem" >> "$GITHUB_ENV"
-      - name: Build
-        run: sh build.sh
-      - name: Clean key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/key.pem"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: favmenu-usb
-          path: out/favmenu-usb.zip
-      - name: Release
+          k=$(mktemp -d); trap 'rm -rf "$k"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 10000 -subj /CN=favmenu -keyout "$k/key.pem" -out "$k/cert.pem"
+          ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/$BUILD_TOOLS" TOOLS="$RUNNER_TEMP/jar" \
+            SIGN_KEY="$k/key.pem" SIGN_CERT="$k/cert.pem" sh build.sh
+      - name: 릴리스
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          v=$(sed -n 's/^package-version=//p' package/NEMESIS.data)
-          tag="v${v}-${{ github.run_number }}"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" \
-            --notes "자동 빌드. favmenu-usb.zip 을 FAT32 USB 루트에 압축 해제 → NEMESIS 설치. 1.1.2 이하가 깔려 있으면 먼저 삭제하세요(패키지 ID가 pkw.favmenu로 바뀜)." \
-            out/favmenu-usb.zip || echo "release skipped"
+          tag="v$(sed -n 's/^package-version=//p' package/NEMESIS.data)-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" out/favmenu-usb.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" \
+            --notes "favmenu-usb.zip을 FAT32 USB 맨 위에 풀고 NEMESIS에서 설치하세요. 1.1.2 이하가 깔려 있으면 먼저 삭제하세요(패키지 ID가 pkw.favmenu로 바뀜)."

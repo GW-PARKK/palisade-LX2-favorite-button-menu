@@ -78,4 +78,6 @@ SIGN_KEY=key.pem SIGN_CERT=cert.pem sh build.sh
 
 ## 라이선스
 
-MIT. 빌드 머신·서명 방식은 android-auto-overlay-palisade(MIT)를 참고했습니다. 현대자동차와 관계없는 개인 프로젝트이며, 사용에 따른 책임은 사용자에게 있습니다.
+이 저장소의 코드는 [MIT](LICENSE)입니다. 앱 서명에는 안드로이드 공식 도구 `apksigner`를 씁니다.
+
+현대자동차와 관계없는 개인 프로젝트이며, 사용에 따른 책임은 사용자에게 있습니다.
