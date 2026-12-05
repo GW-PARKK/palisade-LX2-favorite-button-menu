@@ -24,6 +24,7 @@ public final class MapReceiver extends BroadcastReceiver {
         final Context c = context.getApplicationContext();
         if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
             service(c, SlowdownService.BOOT);
+            ZoneService.start(c);
             return;
         }
         if (i.getIntExtra(REASON, 0) != 3 || !isOrderedBroadcast() || !CarLog.allowed(c)) return;
@@ -41,6 +42,7 @@ public final class MapReceiver extends BroadcastReceiver {
                     r.finish();
                 }
             }
+            ZoneService.start(c);   // 부팅 방송을 놓쳤거나 앱이 죽어 있었으면 다시 켠다
             try {
                 if (held) { Car.wake(c); service(c, SlowdownService.KEY); }
                 else if (Store.slowdown(c) != null) service(c, null);   // 앱이 죽어 있었으면 다시 켜는 일을 이어서 한다

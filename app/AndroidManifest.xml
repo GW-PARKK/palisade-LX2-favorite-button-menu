@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ccnc.favmenu" android:versionCode="8" android:versionName="1.1.6">
+    package="com.ccnc.favmenu" android:versionCode="9" android:versionName="1.1.7">
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19"/>
     <!-- 화면 아래에 잠깐 뜨는 메뉴 띠 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
@@ -44,5 +44,7 @@
             </intent-filter>
         </receiver>
         <service android:name=".SlowdownService" android:exported="false"/>
+        <!-- 구간단속 안에서 왼쪽 아래에 지금 속도와 구간 평균을 보여 주는 작은 창 -->
+        <service android:name=".ZoneService" android:exported="false"/>
     </application>
 </manifest>
