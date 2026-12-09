@@ -40,6 +40,13 @@ final class Store {
 
     static void setSlowdown(Context c, String v) { Settings.System.putString(c.getContentResolver(), "favmenu_slowdown_off", v == null ? "" : v); }
 
+    /** 설정 창의 기능 켜기·끄기. 처음에는 모두 켜짐. 다시 설치해도 남게 차의 저장소에 둔다. */
+    static final String MAP = "map", RESTORE = "restore", ZONE = "zone";
+
+    static boolean opt(Context c, String name) { return !"0".equals(Settings.System.getString(c.getContentResolver(), "favmenu_opt_" + name)); }
+
+    static void setOpt(Context c, String name, boolean on) { Settings.System.putString(c.getContentResolver(), "favmenu_opt_" + name, on ? "1" : "0"); }
+
     static String last(Context c) { return p(c).getString("last", null); }
 
     static void setLast(Context c, Star s, String key) { p(c).edit().putString("last", key).remove("failed." + s.key).commit(); }

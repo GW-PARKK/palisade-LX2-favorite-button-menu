@@ -18,7 +18,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
 /**
- * 구간단속 안에 있는 동안 화면 왼쪽 아래에 작은 안내창을 띄운다. 지금 속도(차 속도), 순정 내비의 구간 평균속도,
+ * 순정 내비가 구간단속 계산을 하는 동안 화면 왼쪽 아래에 작은 안내창을 띄운다. 지금 속도(차 속도), 순정 내비의 구간 평균속도,
  * 제한속도, 남은 거리, 남은 구간을 몇 km/h 이하로 달려야 평균이 제한 안에 드는지를 보여 준다.
  * 시스템 창이라 카플레이·안드로이드 오토 화면 위에도 뜬다. 누를 수 없고 아래 화면을 막지 않는다.
  * 읽기만 하고 차에 아무것도 보내지 않는다.
@@ -40,6 +40,11 @@ public final class ZoneService extends Service {
 
     private final Runnable tick = new Runnable() { @Override public void run() { tick(); } };
 
+    /** 설정 창에서 안내창을 껐을 때. 떠 있던 창도 내린다. */
+    static void stop(Context c) {
+        try { c.stopService(new Intent(c, ZoneService.class)); } catch (Throwable t) { Log.w(Launcher.TAG, "zone stop", t); }
+    }
+
     static void start(Context c) {
         try { c.startService(new Intent(c, ZoneService.class)); } catch (Throwable t) { Log.w(Launcher.TAG, "zone start", t); }
     }
@@ -47,6 +52,7 @@ public final class ZoneService extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
+        if (!Store.opt(this, Store.ZONE)) { stopSelf(); return START_NOT_STICKY; }   // 설정에서 안내창을 껐다
         if (reader == null && CarLog.allowed(this)) {
             reader = new Thread("zone") { @Override public void run() { read(); } };
             reader.start();
@@ -54,16 +60,17 @@ public final class ZoneService extends Service {
         return START_STICKY;
     }
 
-    /** 지도 기록을 계속 읽는다. 처음에는 쌓여 있던 기록부터 읽으므로, 앱이 다시 켜져도 구간 안이면 바로 이어서 띄운다. */
+    /** 순정 내비 기록을 계속 읽는다. 처음에는 쌓여 있던 기록부터 읽으므로, 앱이 다시 켜져도 구간 안이면 바로 이어서 띄운다. */
     private void read() {
         while (!stopped) {
             try {
-                proc = new ProcessBuilder("logcat", "-b", "system", "-b", "main", "-v", "time", "-s", "ClusterService:D")
+                proc = new ProcessBuilder("logcat", "-b", "system", "-b", "main", "-v", "time", "-s", "CoNA:I", "ExSL:I")
                         .redirectErrorStream(true).start();
                 proc.getOutputStream().close();
                 BufferedReader r = new BufferedReader(new InputStreamReader(proc.getInputStream(), "UTF-8"), 8192);
                 for (String l; !stopped && (l = r.readLine()) != null; ) {
-                    if (!l.contains("updateSCC_HU_Navi_P") && !l.contains("updateTBTTrapInfo")) continue;
+                    if (!l.contains("current calc sec") && !l.contains("SecEnd Alert Camera") && !l.contains("updateAlertMainCameraInfo")
+                            && !l.contains(Zone.PAUSE)) continue;
                     final String line = l;
                     long at;
                     try { at = CarLog.time(l); } catch (Throwable t) { continue; }
@@ -93,14 +100,16 @@ public final class ZoneService extends Service {
         long now = logNow();
         if (now - zone.lastAt > Zone.QUIET_MS) { zone.clear(); hide(); return; }
         int v = vehicleSpeed();
+        if (v < 0) v = zone.cur;   // 차 속도를 못 읽으면 순정 내비가 잰 속도
         int lim = zone.limit;
         speed.setText(v < 0 ? "--" : String.valueOf(v));
         speed.setTextColor(lim > 0 && v > lim ? 0xFFFF5A4E : skin.text);
         title.setText(lim > 0 ? "구간단속 " + lim : "구간단속");
         avg.setText(zone.avg < 0 ? "--" : String.valueOf(zone.avg));
         avg.setTextColor(lim > 0 && zone.avg > lim ? 0xFFFF5A4E : lim > 0 && zone.avg >= lim - 3 ? 0xFFFFB03A : skin.text);
-        String left = zone.dist < 0 ? "남은 거리 --" : zone.dist >= 1000
-                ? String.format(java.util.Locale.US, "남은 거리 %.1fkm", zone.dist / 1000.0) : "남은 거리 " + zone.dist + "m";
+        int d = zone.dist(now);
+        String left = d < 0 ? "남은 거리 --" : d >= 1000
+                ? String.format(java.util.Locale.US, "남은 거리 %.1fkm", d / 1000.0) : "남은 거리 " + d + "m";
         int need = zone.needed(now);
         String hint = need < 0 ? "" : need == 0 ? "\n평균을 제한 안으로 맞출 수 없음" : need < lim ? "\n남은 구간 " + need + "km/h 이하" : "";
         info.setText(left + hint);

@@ -23,11 +23,17 @@ public final class MapReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent i) {
         final Context c = context.getApplicationContext();
         if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
-            service(c, SlowdownService.BOOT);
+            // 맵 버튼 기능을 끈 경우에는 순정 설정을 건드리지 않는다(이 앱이 꺼 둔 것이 남아 있을 때만 다시 켠다).
+            if (Store.opt(c, Store.MAP) || Store.slowdown(c) != null) service(c, SlowdownService.BOOT);
             ZoneService.start(c);
             return;
         }
         if (i.getIntExtra(REASON, 0) != 3 || !isOrderedBroadcast() || !CarLog.allowed(c)) return;
+        if (!Store.opt(c, Store.MAP)) {   // 맵 버튼 길게 기능을 껐다: 순정대로 둔다
+            ZoneService.start(c);
+            if (Store.slowdown(c) != null) service(c, null);
+            return;
+        }
         final PendingResult r = goAsync();
         final AtomicBoolean passed = new AtomicBoolean();
         new Handler().postDelayed(new Runnable() { @Override public void run() {

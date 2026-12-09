@@ -9,18 +9,14 @@ import java.io.InputStreamReader;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * 차의 시스템 기록(logcat). 순정이 방송으로 알려 주지 않는 두 가지를 읽는다. 읽기만 하고 차에 아무것도 보내지 않는다.
  * 맵 버튼을 누른 시간: 맵 방송은 손을 뗄 때 한 번만 오고 짧게·길게를 구분하지 않는다.
- * 구간단속 상태: 지도가 크루즈에 알리는 rangeCamInfo (1 구간 안, 2 구간 밖, 7 없음).
+ * 구간단속: 순정 내비가 구간 안에서 약 1초마다 남기는 구간 평균 계산(CoNA "current calc sec").
  */
 final class CarLog {
     private CarLog() {}
-
-    private static final Pattern RANGE = Pattern.compile("updateSCC_HU_Navi_P\\(\\).* rangeCamInfo: (\\d+)");
 
     static boolean allowed(Context c) {
         return c.checkCallingOrSelfPermission("android.permission.READ_LOGS") == PackageManager.PERMISSION_GRANTED;
@@ -30,7 +26,7 @@ final class CarLog {
     static long mapHeld() {
         String down = null, up = null;
         try {
-            BufferedReader r = open("ModeKeyDispatcher:V");
+            BufferedReader r = open("system", "ModeKeyDispatcher:V");
             try {
                 for (String l; (l = r.readLine()) != null; ) {
                     if (!l.contains("from Android") || !l.contains("KEYCODE_SHORTCUT_MAP,")) continue;
@@ -47,19 +43,14 @@ final class CarLog {
         return now - up > 3000 || now < up - 1000 || up < down || up - down > 15000 ? -1 : up - down;
     }
 
-    /** 구간단속 상태가 적힌 가장 최근 줄. 없으면 null. */
+    /** 구간 평균을 계산한 가장 최근 줄, 구간 도중 빠졌으면 구간 카메라 멈춤 줄. 없으면 null. 구간 안에서는 약 1초마다 새 줄이 생긴다. */
     static String range() {
         String last = null;
         try {
-            BufferedReader r = open("ClusterService:D");
-            try { for (String l; (l = r.readLine()) != null; ) if (info(l) >= 0) last = l; } finally { r.close(); }
+            BufferedReader r = open("main", "CoNA:I");
+            try { last = Zone.latest(r); } finally { r.close(); }
         } catch (Throwable t) { Log.w(Launcher.TAG, "range", t); }
         return last;
-    }
-
-    static int info(String line) {
-        Matcher m = RANGE.matcher(line);
-        return m.find() ? Integer.parseInt(m.group(1)) : -1;
     }
 
     private static final String TIME = "MM-dd HH:mm:ss.SSS";
@@ -68,8 +59,8 @@ final class CarLog {
         return new SimpleDateFormat(TIME, Locale.US).parse(line.substring(0, TIME.length())).getTime();
     }
 
-    private static BufferedReader open(String tag) throws Exception {
-        Process p = new ProcessBuilder("logcat", "-d", "-b", "system", "-v", "time", "-s", tag).redirectErrorStream(true).start();
+    private static BufferedReader open(String buffer, String tag) throws Exception {
+        Process p = new ProcessBuilder("logcat", "-d", "-b", buffer, "-v", "time", "-s", tag).redirectErrorStream(true).start();
         p.getOutputStream().close();
         return new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"), 8192);
     }

@@ -101,6 +101,11 @@ public final class SlowdownService extends Service {
             turnOn("고속도로 자동감속을 끄지 못함\n켜진 상태 그대로입니다");
             return;
         }
+        if (!Store.opt(this, Store.RESTORE)) {   // 구간 끝에서 다시 켜기를 껐다: 꺼 둔 채로 둔다
+            Store.setSlowdown(this, null);
+            say("고속도로 자동감속 꺼짐\n카메라·곡선·진출입로에서 직접 감속하세요\n다시 켜려면 맵 버튼을 길게 누르세요");
+            return;
+        }
         watchFrom(false);
         say("고속도로 자동감속 꺼짐\n카메라·곡선·진출입로에서 직접 감속하세요\n구간단속이 끝나면 다시 켜집니다");
     }
@@ -108,7 +113,9 @@ public final class SlowdownService extends Service {
     private void resume() {
         String s = Store.slowdown(this);
         if (s == null || !idle()) return;
-        if (BOOT.equals(s)) turnOn(SILENT); else watchFrom(IN.equals(s));
+        if (BOOT.equals(s)) turnOn(SILENT);
+        else if (Store.opt(this, Store.RESTORE)) watchFrom(IN.equals(s));
+        else Store.setSlowdown(this, null);
     }
 
     private void watchFrom(boolean in) {
@@ -121,9 +128,15 @@ public final class SlowdownService extends Service {
 
     private void watch() {
         if (section == null) return;
+        if (!Store.opt(this, Store.RESTORE)) {   // 기다리는 도중에 설정에서 껐다: 그만 본다(꺼 둔 채로)
+            Log.i(Launcher.TAG, "slowdown restore turned off");
+            stopWatching();
+            Store.setSlowdown(this, null);
+            finishLater();
+            return;
+        }
         boolean was = section.in();
-        String line = CarLog.range();
-        Section.Why why = section.step(line, line == null ? -1 : CarLog.info(line), SystemClock.elapsedRealtime());
+        Section.Why why = section.step(CarLog.range(), SystemClock.elapsedRealtime());
         if (why == null) {
             if (section.in() && !was) Store.setSlowdown(this, IN);
             work.postDelayed(watch, WATCH_MS);

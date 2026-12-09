@@ -21,12 +21,13 @@ final class Skin {
 
     private final float density;
     final boolean light;
-    final int panel, tile, border, text, sub, accent, scrim;
+    final int bg, panel, tile, border, text, sub, accent, scrim;
 
     private Skin(float density, int base, int accent, boolean light) {
         this.density = density;
         this.accent = accent;
         this.light = light;
+        bg = alpha(base, 0xFF);
         panel = alpha(base, 0xF5);
         tile = light ? 0x1216212A : 0x14FFFFFF;
         border = light ? 0x2616212A : 0x26FFFFFF;

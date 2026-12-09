@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ccnc.favmenu" android:versionCode="9" android:versionName="1.1.7">
+    package="com.ccnc.favmenu" android:versionCode="14" android:versionName="1.1.12">
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19"/>
     <!-- 화면 아래에 잠깐 뜨는 메뉴 띠 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
@@ -15,13 +15,13 @@
     <application android:label="즐겨찾기 메뉴" android:icon="@drawable/icon" android:allowBackup="false">
         <!-- 안드로이드 8 이상(에뮬레이터)에서 옆으로 긴 화면을 다 쓰게 한다. 차(4.4)는 무시한다. -->
         <meta-data android:name="android.max_aspect" android:value="4.0"/>
-        <!-- ★ ☆ 길게: 메뉴를 켜고 끄는 창 (StarReceiver가 연다) -->
+        <!-- ★ ☆ 길게: 전체화면 설정 창 (StarReceiver가 연다) -->
         <activity android:name=".SettingsActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity="com.ccnc.favmenu.settings"
             android:launchMode="singleTask"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen">
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
             </intent-filter>
