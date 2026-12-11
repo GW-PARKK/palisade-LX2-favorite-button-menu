@@ -58,7 +58,7 @@
 | 칸 | 내용 |
 |---|---|
 | 첫 줄 | 구간 제한속도 |
-| 큰 숫자 | 지금 속도(차 속도, 클러스터와 같은 값. 못 읽으면 순정 내비가 잰 속도) |
+| 큰 숫자 | 지금 속도(순정 내비가 잰 속도, 내비 화면의 속도와 같은 값. 아직 못 받았으면 차 속도) |
 | 평균 | 순정 내비가 잰 구간 평균속도 |
 | 남은 거리 | 구간 끝 카메라까지 |
 
@@ -118,7 +118,7 @@
 이 앱은 순정 수신기보다 높은 우선순위로 먼저 받아 처리하고 방송을 멈춥니다. 순정 파일은 고치지 않습니다.
 
 맵 버튼은 짧게·길게를 구분하지 않는 방송(`com.hkmc.intent.action.MAP_SHORTCUT`)으로 옵니다. 그래서 차의 기록(`logcat`)에서 누른 시간을 읽고, 구간단속 상태는 순정 내비의 구간 평균 계산 기록(`CoNA` 태그의 `current calc sec`)으로 판단합니다. 구간 도중 빠진 것은 같은 태그의 구간 카메라 멈춤(`CCE_RG_SECCAM_PAUSE_EVENT`)으로 압니다.
-구간단속 안내창도 같은 기록에서 순정 내비가 남기는 구간 정보(`CoNA` 태그의 `current calc sec` 평균속도와 `SecEnd Alert Camera` 제한속도, `ExSL` 태그의 `updateAlertMainCameraInfo` 남은 거리)를 읽고, 지금 속도는 순정 `VehicleInfoManager.getVehicleSpeed()`로 읽습니다. 설치할 때 기록 읽기 권한(`READ_LOGS`)을 앱에 줍니다.
+구간단속 안내창도 같은 기록에서 순정 내비가 남기는 구간 정보(`CoNA` 태그의 `current calc sec` 평균속도와 `SecEnd Alert Camera` 제한속도, `ExSL` 태그의 `updateAlertMainCameraInfo` 남은 거리)를 읽고, 지금 속도는 같은 계산 줄의 `Cur Speed`(내비가 평균을 낼 때 쓰는 속도)를 쓰고, 아직 없을 때만 순정 `VehicleInfoManager.getVehicleSpeed()`로 읽습니다. 설치할 때 기록 읽기 권한(`READ_LOGS`)을 앱에 줍니다.
 자동감속은 순정 설정 화면과 같은 함수(`com.hkmc.usm.USMManager`)로 켜고 끕니다. 크루즈에 보내는 제한속도는 바꾸지 않습니다.
 
 메뉴를 더하거나 빼려면 `app/src/com/ccnc/favmenu/Targets.java`의 `LIST`를 고칩니다.

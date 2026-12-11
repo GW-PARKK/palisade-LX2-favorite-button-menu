@@ -99,8 +99,10 @@ public final class ZoneService extends Service {
         if (!zone.in || box == null) return;
         long now = logNow();
         if (now - zone.lastAt > Zone.QUIET_MS) { zone.clear(); hide(); return; }
-        int v = vehicleSpeed();
-        if (v < 0) v = zone.cur;   // 차 속도를 못 읽으면 순정 내비가 잰 속도
+        // 순정 내비가 구간 평균을 낼 때 쓰는 속도(내비 화면의 속도와 같음). 차 센서 속도는 몇 km/h 달라서
+        // 평균과 기준이 어긋나므로, 내비 속도를 아직 못 받았을 때만 쓴다.
+        int v = zone.cur;
+        if (v < 0) v = vehicleSpeed();
         int lim = zone.limit;
         speed.setText(v < 0 ? "--" : String.valueOf(v));
         speed.setTextColor(lim > 0 && v > lim ? 0xFFFF5A4E : skin.text);
